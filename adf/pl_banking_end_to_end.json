@@ -1,0 +1,114 @@
+{
+    "name": "pl_banking_end_to_end",
+    "properties": {
+        "activities": [
+            {
+                "name": "nb_raw_to_curated",
+                "type": "DatabricksNotebook",
+                "dependsOn": [],
+                "policy": {
+                    "timeout": "0.12:00:00",
+                    "retry": 0,
+                    "retryIntervalInSeconds": 30,
+                    "secureOutput": false,
+                    "secureInput": false
+                },
+                "userProperties": [],
+                "typeProperties": {
+                    "notebookPath": "/Users/saavedraalonsosaer@outlook.com/Banking/02_raw_to_curated_delta",
+                    "baseParameters": {
+                        "load_date": {
+                            "value": "@pipeline().parameters.p_init_date",
+                            "type": "Expression"
+                        }
+                    }
+                },
+                "linkedServiceName": {
+                    "referenceName": "ls_adb_andeanbank1",
+                    "type": "LinkedServiceReference"
+                }
+            },
+            {
+                "name": "nb_transactions_merge",
+                "type": "DatabricksNotebook",
+                "dependsOn": [
+                    {
+                        "activity": "nb_raw_to_curated",
+                        "dependencyConditions": [
+                            "Succeeded"
+                        ]
+                    }
+                ],
+                "policy": {
+                    "timeout": "0.12:00:00",
+                    "retry": 0,
+                    "retryIntervalInSeconds": 30,
+                    "secureOutput": false,
+                    "secureInput": false
+                },
+                "userProperties": [],
+                "typeProperties": {
+                    "notebookPath": "/Users/saavedraalonsosaer@outlook.com/Banking/03_transactions_incremental_merge",
+                    "baseParameters": {
+                        "load_date": {
+                            "value": "@pipeline().parameters.p_load_date",
+                            "type": "Expression"
+                        }
+                    }
+                },
+                "linkedServiceName": {
+                    "referenceName": "ls_adb_andeanbank1",
+                    "type": "LinkedServiceReference"
+                }
+            },
+            {
+                "name": "nb_analytics_scd2_fact",
+                "type": "DatabricksNotebook",
+                "dependsOn": [
+                    {
+                        "activity": "nb_transactions_merge",
+                        "dependencyConditions": [
+                            "Succeeded"
+                        ]
+                    }
+                ],
+                "policy": {
+                    "timeout": "0.12:00:00",
+                    "retry": 0,
+                    "retryIntervalInSeconds": 30,
+                    "secureOutput": false,
+                    "secureInput": false
+                },
+                "userProperties": [],
+                "typeProperties": {
+                    "notebookPath": "/Users/saavedraalonsosaer@outlook.com/Banking/04_analytics_scd2_and_facts",
+                    "baseParameters": {
+                        "load_init": {
+                            "value": "@pipeline().parameters.p_init_date",
+                            "type": "Expression"
+                        },
+                        "load_inc": {
+                            "value": "@pipeline().parameters.p_load_date",
+                            "type": "Expression"
+                        }
+                    }
+                },
+                "linkedServiceName": {
+                    "referenceName": "ls_adb_andeanbank1",
+                    "type": "LinkedServiceReference"
+                }
+            }
+        ],
+        "parameters": {
+            "p_load_date": {
+                "type": "string",
+                "defaultValue": "2026-02-18"
+            },
+            "p_init_date": {
+                "type": "string",
+                "defaultValue": "2026-02-17"
+            }
+        },
+        "annotations": []
+    }
+}
